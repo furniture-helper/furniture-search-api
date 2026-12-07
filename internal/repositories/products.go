@@ -49,7 +49,7 @@ func (r *ProductRepository) SearchByTitle(ctx context.Context, searchQuery strin
 				pil.product_price,
 				pil.product_image_url,
 				pil.in_stock,
-				COALESCE(similarity(lower(pil.product_title), lower($1)), 0) AS title_similarity
+				COALESCE(word_similarity(lower($1), lower(pil.product_title)), 0) AS title_similarity
 			FROM page_inferred_labels pil
 			INNER JOIN page_classifications pc ON pc.url = pil.url
 			WHERE to_tsvector('simple', pil.product_title) @@ plainto_tsquery('simple', $1)
@@ -62,7 +62,7 @@ func (r *ProductRepository) SearchByTitle(ctx context.Context, searchQuery strin
 		FROM scored
 		WHERE title_similarity >= $2
 		ORDER BY
-			CASE WHEN $2 > 0 THEN title_similarity ELSE NULL END DESC,
+			title_similarity DESC,
 			product_title <-> $1 ASC
 		LIMIT $3;
 	`
