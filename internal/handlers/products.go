@@ -20,6 +20,7 @@ type ProductService interface {
 	MarkMatchingProduct(ctx context.Context, url1 string, url2 string, isMatching bool) error
 	GetRandomProduct(ctx context.Context, domain *string) (models.Product, error)
 	GetProductMetadata(ctx context.Context, url string) (models.ProductMetadata, error)
+	GetDatabaseMetadata(ctx context.Context) (models.DatabaseMetadata, error)
 	GetSourceCrawledPageUrl(ctx context.Context, url string) (string, error)
 	GetSourceMinimizedPageUrl(ctx context.Context, url string) (string, error)
 	SearchByTitleWithGrouping(ctx context.Context, searchQuery string, titleSimilarityThreshold float64, cosineSimilarityThreshold float64) ([]models.ProductGroup, error)
@@ -197,6 +198,20 @@ func (h *ProductHandler) GetProductMetadata(w http.ResponseWriter, r *http.Reque
 
 	if err := helpers.WriteJSONResponse(w, http.StatusOK, productMetadata); err != nil {
 		helpers.LogError("Failed to encode product metadata", r.Context(), err, nil)
+		return
+	}
+}
+
+func (h *ProductHandler) GetDatabaseMetadata(w http.ResponseWriter, r *http.Request) {
+	metadata, err := h.service.GetDatabaseMetadata(r.Context())
+	if err != nil {
+		helpers.LogError("Failed to retrieve database metadata", r.Context(), err, nil)
+		helpers.WriteJSONErrorResponse(w, http.StatusInternalServerError, "Internal Server Error")
+		return
+	}
+
+	if err := helpers.WriteJSONResponse(w, http.StatusOK, metadata); err != nil {
+		helpers.LogError("Failed to encode database metadata", r.Context(), err, nil)
 		return
 	}
 }

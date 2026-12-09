@@ -38,6 +38,11 @@ type ProductMetadata struct {
 	LastInferredAt   *time.Time `json:"last_inferred_at"`
 }
 
+type DatabaseMetadata struct {
+	ProductCount int64    `json:"product_count"`
+	Domains      []string `json:"domains"`
+}
+
 type ProductSourcePages struct {
 	CrawledPage   *string `json:"crawled_page"`
 	MinimizedPage *string `json:"minimized_page"`

@@ -18,6 +18,7 @@ type ProductStore interface {
 	MarkMatchingProduct(ctx context.Context, url1 string, url2 string, isMatching bool) error
 	GetRandomProduct(ctx context.Context, domain *string) (models.Product, error)
 	GetProductMetadata(ctx context.Context, url string) (models.ProductMetadata, error)
+	GetDatabaseMetadata(ctx context.Context) (models.DatabaseMetadata, error)
 	GetS3Key(ctx context.Context, url string) (string, error)
 }
 
@@ -95,6 +96,15 @@ func (s *ProductService) GetProductMetadata(ctx context.Context, url string) (mo
 	}
 
 	return productMetadata, nil
+}
+
+func (s *ProductService) GetDatabaseMetadata(ctx context.Context) (models.DatabaseMetadata, error) {
+	metadata, err := s.repository.GetDatabaseMetadata(ctx)
+	if err != nil {
+		return models.DatabaseMetadata{}, err
+	}
+
+	return metadata, nil
 }
 
 func (s *ProductService) GetSourceCrawledPageUrl(ctx context.Context, url string) (string, error) {

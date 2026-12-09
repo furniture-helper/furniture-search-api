@@ -399,6 +399,30 @@ func (r *ProductRepository) GetProductMetadata(ctx context.Context, url string) 
 	return productMetadata, nil
 }
 
+func (r *ProductRepository) GetDatabaseMetadata(ctx context.Context) (models.DatabaseMetadata, error) {
+	const query = `
+		SELECT
+			COUNT(DISTINCT pil.url),
+			COALESCE(
+				ARRAY_AGG(DISTINCT p.domain::text ORDER BY p.domain::text)
+					FILTER (WHERE NULLIF(BTRIM(p.domain::text), '') IS NOT NULL),
+				ARRAY[]::text[]
+			)
+		FROM page_inferred_labels pil
+		INNER JOIN page_classifications pc ON pc.url = pil.url
+		LEFT JOIN pages p ON p.url = pil.url
+		WHERE pc.type = 'product'
+			AND pil.last_inferred_at >= CURRENT_TIMESTAMP - INTERVAL '14 days'
+	`
+
+	var metadata models.DatabaseMetadata
+	if err := r.pool.QueryRow(ctx, query).Scan(&metadata.ProductCount, &metadata.Domains); err != nil {
+		return models.DatabaseMetadata{}, fmt.Errorf("failed to query database metadata: %w", err)
+	}
+
+	return metadata, nil
+}
+
 func (r *ProductRepository) GetS3Key(ctx context.Context, url string) (string, error) {
 	const get_s3_key_query = `
 		SELECT s3_key
