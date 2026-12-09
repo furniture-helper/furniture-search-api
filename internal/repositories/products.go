@@ -401,18 +401,9 @@ func (r *ProductRepository) GetProductMetadata(ctx context.Context, url string) 
 
 func (r *ProductRepository) GetDatabaseMetadata(ctx context.Context) (models.DatabaseMetadata, error) {
 	const query = `
-		SELECT
-			COUNT(DISTINCT pil.url),
-			COALESCE(
-				ARRAY_AGG(DISTINCT p.domain::text ORDER BY p.domain::text)
-					FILTER (WHERE NULLIF(BTRIM(p.domain::text), '') IS NOT NULL),
-				ARRAY[]::text[]
-			)
-		FROM page_inferred_labels pil
-		INNER JOIN page_classifications pc ON pc.url = pil.url
-		LEFT JOIN pages p ON p.url = pil.url
-		WHERE pc.type = 'product'
-			AND pil.last_inferred_at >= CURRENT_TIMESTAMP - INTERVAL '14 days'
+		SELECT "ProductCount", "Domains"
+		FROM analytics.product_metadata_snapshot
+		LIMIT 1
 	`
 
 	var metadata models.DatabaseMetadata
