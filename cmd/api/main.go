@@ -64,7 +64,7 @@ func main() {
 	c := cors.New(cors.Options{
 		AllowedOrigins: allowedOrigins,
 		AllowedMethods: []string{http.MethodGet, http.MethodPost},
-		AllowedHeaders: []string{},
+		AllowedHeaders: []string{"Authorization", "Content-Type"},
 	})
 
 	handler := c.Handler(router)
