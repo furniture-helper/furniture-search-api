@@ -103,8 +103,27 @@ func (s *ProductService) GetDatabaseMetadata(ctx context.Context) (models.Databa
 	if err != nil {
 		return models.DatabaseMetadata{}, err
 	}
+	for i, domain := range metadata.Domains {
+		metadata.Domains[i] = normalizeDomain(domain)
+	}
 
 	return metadata, nil
+}
+
+func normalizeDomain(domain string) string {
+	for {
+		lowerDomain := strings.ToLower(domain)
+		switch {
+		case strings.HasPrefix(lowerDomain, "https://"):
+			domain = domain[len("https://"):]
+		case strings.HasPrefix(lowerDomain, "http://"):
+			domain = domain[len("http://"):]
+		case strings.HasPrefix(lowerDomain, "www."):
+			domain = domain[len("www."):]
+		default:
+			return domain
+		}
+	}
 }
 
 func (s *ProductService) GetSourceCrawledPageUrl(ctx context.Context, url string) (string, error) {
