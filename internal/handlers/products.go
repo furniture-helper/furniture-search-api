@@ -24,6 +24,7 @@ type ProductService interface {
 	GetSourceCrawledPageUrl(ctx context.Context, url string) (string, error)
 	GetSourceMinimizedPageUrl(ctx context.Context, url string) (string, error)
 	SearchByTitleWithGrouping(ctx context.Context, searchQuery string, titleSimilarityThreshold float64, cosineSimilarityThreshold float64) ([]models.ProductGroup, error)
+	GetProductUrls(ctx context.Context, domain *string) ([]models.ProductUrlAndTitle, error)
 }
 
 type ProductHandler struct {
@@ -79,6 +80,24 @@ func (h *ProductHandler) SearchByTitle(w http.ResponseWriter, r *http.Request) {
 	if err := helpers.WriteJSONResponse(w, http.StatusOK, products); err != nil {
 		helpers.LogError("Failed to encode products", r.Context(), err, nil)
 		return
+	}
+}
+
+func (h *ProductHandler) GetProductUrls(w http.ResponseWriter, r *http.Request) {
+	var domain *string
+	if domainParam := r.URL.Query().Get("domain"); domainParam != "" {
+		domain = &domainParam
+	}
+
+	products, err := h.service.GetProductUrls(r.Context(), domain)
+	if err != nil {
+		helpers.LogError("Failed to retrieve product URLs", r.Context(), err, map[string]interface{}{"domain": domain})
+		helpers.WriteJSONErrorResponse(w, http.StatusInternalServerError, "Internal Server Error")
+		return
+	}
+
+	if err := helpers.WriteJSONResponse(w, http.StatusOK, products); err != nil {
+		helpers.LogError("Failed to encode product URLs", r.Context(), err, nil)
 	}
 }
 

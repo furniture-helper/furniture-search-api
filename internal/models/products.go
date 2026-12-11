@@ -10,6 +10,11 @@ type Product struct {
 	InStock  *bool   `json:"in_stock"`
 }
 
+type ProductUrlAndTitle struct {
+	Url   string `json:"url"`
+	Title string `json:"title"`
+}
+
 type PriceHistoryEntry struct {
 	Timestamp time.Time `json:"timestamp"`
 	Price     string    `json:"price"`

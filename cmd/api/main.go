@@ -35,6 +35,7 @@ func getRouter() *mux.Router {
 	productHandler := handlers.NewProductHandler(productService)
 	r.HandleFunc("/metadata", productHandler.GetDatabaseMetadata).Methods(http.MethodGet)
 	r.HandleFunc("/products", productHandler.GetProduct).Methods(http.MethodGet)
+	r.HandleFunc("/products/all", productHandler.GetProductUrls).Methods(http.MethodGet)
 	r.HandleFunc("/products/search", productHandler.SearchByTitle).Methods(http.MethodGet)
 	r.HandleFunc("/products/price-history", productHandler.GetPriceHistory).Methods(http.MethodGet)
 	r.HandleFunc("/products/similar", productHandler.GetSimilarProducts).Methods(http.MethodGet)

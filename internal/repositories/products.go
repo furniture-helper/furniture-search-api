@@ -85,6 +85,40 @@ func (r *ProductRepository) SearchByTitle(ctx context.Context, searchQuery strin
 	return products, nil
 }
 
+func (r *ProductRepository) GetProductUrls(ctx context.Context, domain *string) ([]models.ProductUrlAndTitle, error) {
+	const query = `
+		SELECT DISTINCT ON (pil.url) pil.url, pil.product_title
+		FROM page_inferred_labels pil
+		INNER JOIN page_classifications pc ON pc.url = pil.url
+		INNER JOIN pages p ON p.url = pil.url
+		WHERE pc.type = 'product'
+			AND pil.last_inferred_at >= CURRENT_TIMESTAMP - INTERVAL '14 days'
+			AND pil.product_title IS NOT NULL
+			AND ($1::text IS NULL OR p.domain = $1)
+		ORDER BY pil.url, pil.last_inferred_at DESC
+	`
+
+	rows, err := r.pool.Query(ctx, query, domain)
+	if err != nil {
+		return []models.ProductUrlAndTitle{}, fmt.Errorf("failed to query product URLs: %w", err)
+	}
+	defer rows.Close()
+
+	products := make([]models.ProductUrlAndTitle, 0)
+	for rows.Next() {
+		var product models.ProductUrlAndTitle
+		if err := rows.Scan(&product.Url, &product.Title); err != nil {
+			return []models.ProductUrlAndTitle{}, fmt.Errorf("failed to scan product URL: %w", err)
+		}
+		products = append(products, product)
+	}
+	if err := rows.Err(); err != nil {
+		return []models.ProductUrlAndTitle{}, fmt.Errorf("failed to iterate product URLs: %w", err)
+	}
+
+	return products, nil
+}
+
 func (r *ProductRepository) GetPriceHistory(ctx context.Context, url string) ([]models.PriceHistoryEntry, error) {
 	const query = `
 		SELECT price, recorded_at 

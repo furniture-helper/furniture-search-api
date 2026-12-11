@@ -20,6 +20,7 @@ type ProductStore interface {
 	GetProductMetadata(ctx context.Context, url string) (models.ProductMetadata, error)
 	GetDatabaseMetadata(ctx context.Context) (models.DatabaseMetadata, error)
 	GetS3Key(ctx context.Context, url string) (string, error)
+	GetProductUrls(ctx context.Context, domain *string) ([]models.ProductUrlAndTitle, error)
 }
 
 type PageService interface {
@@ -51,6 +52,14 @@ func (s *ProductService) SearchByTitle(ctx context.Context, searchQuery string) 
 	products, err := s.repository.SearchByTitle(ctx, searchQuery, 0, 25)
 	if err != nil {
 		return []models.Product{}, err
+	}
+	return products, nil
+}
+
+func (s *ProductService) GetProductUrls(ctx context.Context, domain *string) ([]models.ProductUrlAndTitle, error) {
+	products, err := s.repository.GetProductUrls(ctx, domain)
+	if err != nil {
+		return []models.ProductUrlAndTitle{}, err
 	}
 	return products, nil
 }
