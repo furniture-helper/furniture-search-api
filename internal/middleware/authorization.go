@@ -47,34 +47,21 @@ func RoleAuthorizationMiddleware(next http.Handler) http.Handler {
 }
 
 func roleFromRequest(r *http.Request) (string, bool) {
-	if config.IsLocal() {
-		return roleFromLocalToken(r.Header.Get("Authorization"))
+	if !config.IsLocal() {
+		if gatewayContext, ok := core.GetAPIGatewayContextFromContext(r.Context()); ok {
+			if roleValue, hasRole := gatewayContext.Authorizer["role"]; hasRole {
+				role, ok := roleValue.(string)
+				return role, ok
+			}
+		}
 	}
 
-	gatewayContext, ok := core.GetAPIGatewayContextFromContext(r.Context())
-	if !ok {
-		return "", false
-	}
-
-	if len(gatewayContext.Authorizer) == 0 {
-		return "", false
-	}
-
-	roleValue, ok := gatewayContext.Authorizer["role"]
-	if !ok {
-		return "", true
-	}
-
-	role, ok := roleValue.(string)
-	if !ok {
-		return "", false
-	}
-
-	return role, true
+	return roleFromAuthorizationHeader(r.Header.Get("Authorization"))
 }
 
-// roleFromLocalToken decodes claims without signature verification and is only used in local mode.
-func roleFromLocalToken(authorizationHeader string) (string, bool) {
+// roleFromAuthorizationHeader decodes JWT claims without signature verification.
+// Lambda relies on API Gateway to validate tokens; local mode is for development only.
+func roleFromAuthorizationHeader(authorizationHeader string) (string, bool) {
 	parts := strings.Fields(authorizationHeader)
 	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
 		return "", false
