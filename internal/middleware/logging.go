@@ -3,6 +3,7 @@ package middleware
 import (
 	"furniture-search-api/internal/helpers"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -18,6 +19,17 @@ func cloneHeaders(headers http.Header) map[string][]string {
 		copiedValues := make([]string, len(values))
 		copy(copiedValues, values)
 		cloned[key] = copiedValues
+	}
+
+	return cloned
+}
+
+func cloneRequestHeaders(headers http.Header) map[string][]string {
+	cloned := cloneHeaders(headers)
+	for key := range cloned {
+		if strings.EqualFold(key, "Authorization") {
+			cloned[key] = []string{"[REDACTED]"}
+		}
 	}
 
 	return cloned
@@ -50,7 +62,7 @@ func logRequest(r *http.Request) {
 	logAttr := map[string]interface{}{
 		"method":          r.Method,
 		"uri":             r.RequestURI,
-		"request_headers": cloneHeaders(r.Header),
+		"request_headers": cloneRequestHeaders(r.Header),
 	}
 
 	helpers.LogDebug("HTTP Request received", r.Context(), logAttr)
