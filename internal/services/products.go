@@ -2,7 +2,9 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	customerrors "furniture-search-api/internal/errors"
 	"furniture-search-api/internal/helpers"
 	"furniture-search-api/internal/models"
 	"net/url"
@@ -40,12 +42,24 @@ func NewProductService(repository ProductStore, pageService PageService) *Produc
 	}
 }
 
-func (s *ProductService) GetFromUrl(ctx context.Context, url string) (models.Product, error) {
-	product, err := s.repository.GetByURL(ctx, url)
-	if err != nil {
+func (s *ProductService) GetFromUrl(ctx context.Context, rawURL string) (models.Product, error) {
+	normalizedURL := ensureHTTPScheme(rawURL)
+	product, err := s.repository.GetByURL(ctx, normalizedURL)
+	if err == nil {
+		return product, nil
+	}
+
+	var notFoundErr *customerrors.ProductNotFoundError
+	if !errors.As(err, &notFoundErr) {
 		return models.Product{}, err
 	}
-	return product, nil
+
+	alternateURL, ok := toggleWWW(normalizedURL)
+	if !ok {
+		return models.Product{}, err
+	}
+
+	return s.repository.GetByURL(ctx, alternateURL)
 }
 
 func (s *ProductService) SearchByTitle(ctx context.Context, searchQuery string) ([]models.Product, error) {

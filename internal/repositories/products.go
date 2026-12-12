@@ -25,6 +25,8 @@ func (r *ProductRepository) GetByURL(ctx context.Context, url string) (models.Pr
 		SELECT url, product_title, product_price, product_image_url, in_stock
 		FROM page_inferred_labels
 		WHERE url = $1
+			AND product_title IS NOT NULL
+			AND product_price IS NOT NULL
 		LIMIT 1
 	`
 
