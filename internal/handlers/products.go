@@ -8,8 +8,11 @@ import (
 	customerrors "furniture-search-api/internal/errors"
 	"furniture-search-api/internal/helpers"
 	"furniture-search-api/internal/models"
+	"io"
 	"net/http"
 	"strconv"
+	"strings"
+	"unicode/utf8"
 )
 
 type ProductService interface {
@@ -18,6 +21,7 @@ type ProductService interface {
 	GetPriceHistory(ctx context.Context, url string) ([]models.PriceHistoryEntry, error)
 	GetSimilarProducts(ctx context.Context, url string, titleSimilarityThreshold float64, cosineSimilarityThreshold float64) ([]models.SimilarProduct, error)
 	MarkMatchingProduct(ctx context.Context, url1 string, url2 string, isMatching bool) error
+	CorrectPageLabel(ctx context.Context, correction models.PageLabelCorrectionRequest) error
 	GetRandomProduct(ctx context.Context, domain *string) (models.Product, error)
 	GetProductMetadata(ctx context.Context, url string) (models.ProductMetadata, error)
 	GetDatabaseMetadata(ctx context.Context) (models.DatabaseMetadata, error)
@@ -182,6 +186,51 @@ func (h *ProductHandler) MarkMatchingProduct(w http.ResponseWriter, r *http.Requ
 	if err := helpers.WriteJSONResponse(w, http.StatusOK, nil); err != nil {
 		helpers.LogError("Failed to mark matching product", r.Context(), err, nil)
 		return
+	}
+}
+
+func (h *ProductHandler) CorrectPageLabel(w http.ResponseWriter, r *http.Request) {
+	var correction models.PageLabelCorrectionRequest
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&correction); err != nil {
+		helpers.LogInfo("Invalid JSON payload", r.Context(), nil)
+		helpers.WriteJSONErrorResponse(w, http.StatusBadRequest, "Invalid request body")
+		return
+	}
+
+	var trailingData any
+	if err := decoder.Decode(&trailingData); err == nil {
+		helpers.LogInfo("Unexpected trailing JSON data", r.Context(), nil)
+		helpers.WriteJSONErrorResponse(w, http.StatusBadRequest, "Invalid request body")
+		return
+	} else if !errors.Is(err, io.EOF) {
+		helpers.LogInfo("Invalid trailing JSON data", r.Context(), nil)
+		helpers.WriteJSONErrorResponse(w, http.StatusBadRequest, "Invalid request body")
+		return
+	}
+
+	if strings.TrimSpace(correction.Url) == "" {
+		helpers.WriteJSONErrorResponse(w, http.StatusBadRequest, "Missing url")
+		return
+	}
+	if correction.Type != "product" && correction.Type != "not_product" {
+		helpers.WriteJSONErrorResponse(w, http.StatusBadRequest, "Invalid type")
+		return
+	}
+	if correction.Type == "product" && correction.ProductTitle != nil && utf8.RuneCountInString(*correction.ProductTitle) > 255 {
+		helpers.WriteJSONErrorResponse(w, http.StatusBadRequest, "product_title exceeds 255 characters")
+		return
+	}
+
+	if err := h.service.CorrectPageLabel(r.Context(), correction); err != nil {
+		helpers.LogError("Failed to save page label correction", r.Context(), err, map[string]interface{}{"url": correction.Url})
+		helpers.WriteJSONErrorResponse(w, http.StatusInternalServerError, "Internal Server Error")
+		return
+	}
+
+	if err := helpers.WriteJSONResponse(w, http.StatusOK, nil); err != nil {
+		helpers.LogError("Failed to encode page label correction response", r.Context(), err, nil)
 	}
 }
 

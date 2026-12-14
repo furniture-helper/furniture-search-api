@@ -18,6 +18,8 @@ type ProductStore interface {
 	GetSimilarProducts(ctx context.Context, url string, titleSimilarityThreshold float64, cosineSimilarityThreshold float64) ([]models.SimilarProduct, error)
 	GetSimilarProductsWithinSet(ctx context.Context, url string, candidateUrls []string, cosineSimilarityThreshold float64) ([]models.Product, error)
 	MarkMatchingProduct(ctx context.Context, url1 string, url2 string, isMatching bool) error
+	GetMinimizedS3Key(ctx context.Context, url string) (string, error)
+	CorrectPageLabel(ctx context.Context, correction models.PageLabelCorrection) error
 	GetRandomProduct(ctx context.Context, domain *string) (models.Product, error)
 	GetProductMetadata(ctx context.Context, url string) (models.ProductMetadata, error)
 	GetDatabaseMetadata(ctx context.Context) (models.DatabaseMetadata, error)
@@ -28,6 +30,7 @@ type ProductStore interface {
 type PageService interface {
 	GetCrawledPageUrl(ctx context.Context, url string) (string, error)
 	GetMinimizedPageUrl(ctx context.Context, url string) (string, error)
+	GetMinimizedPageContent(ctx context.Context, key string) (string, error)
 }
 
 type ProductService struct {
@@ -99,6 +102,41 @@ func (s *ProductService) MarkMatchingProduct(ctx context.Context, url1 string, u
 	err := s.repository.MarkMatchingProduct(ctx, url1, url2, isMatching)
 	if err != nil {
 		return err
+	}
+	return nil
+}
+
+func (s *ProductService) CorrectPageLabel(ctx context.Context, request models.PageLabelCorrectionRequest) error {
+	s3Key, err := s.repository.GetMinimizedS3Key(ctx, request.Url)
+	if err != nil {
+		return fmt.Errorf("failed to get minimized page S3 key for URL %s: %w", request.Url, err)
+	}
+	if s3Key == "" {
+		return fmt.Errorf("no minimized page S3 key found for URL %s", request.Url)
+	}
+
+	content, err := s.pageService.GetMinimizedPageContent(ctx, s3Key)
+	if err != nil {
+		return fmt.Errorf("failed to retrieve minimized page content for URL %s: %w", request.Url, err)
+	}
+
+	correction := models.PageLabelCorrection{
+		Url:          request.Url,
+		Content:      content,
+		Type:         request.Type,
+		ProductTitle: request.ProductTitle,
+		ProductImage: request.ProductImage,
+		ProductPrice: request.ProductPrice,
+		InStock:      request.InStock,
+	}
+	if correction.Type == "not_product" {
+		correction.ProductTitle = nil
+		correction.ProductImage = nil
+		correction.ProductPrice = nil
+		correction.InStock = nil
+	}
+	if err := s.repository.CorrectPageLabel(ctx, correction); err != nil {
+		return fmt.Errorf("failed to save page label correction: %w", err)
 	}
 	return nil
 }

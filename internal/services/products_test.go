@@ -13,8 +13,45 @@ type getByURLStore struct {
 	getByURL func(context.Context, string) (models.Product, error)
 }
 
+type correctionStore struct {
+	ProductStore
+	correctPageLabel func(context.Context, models.PageLabelCorrection) error
+}
+
 func (s *getByURLStore) GetByURL(ctx context.Context, url string) (models.Product, error) {
 	return s.getByURL(ctx, url)
+}
+
+func (s *correctionStore) CorrectPageLabel(ctx context.Context, correction models.PageLabelCorrection) error {
+	return s.correctPageLabel(ctx, correction)
+}
+
+func TestCorrectPageLabelClearsProductFieldsForNotProduct(t *testing.T) {
+	title := "Chair"
+	image := "https://example.com/chair.jpg"
+	price := 120.5
+	inStock := true
+	store := &correctionStore{
+		correctPageLabel: func(_ context.Context, correction models.PageLabelCorrection) error {
+			if correction.ProductTitle != nil || correction.ProductImage != nil || correction.ProductPrice != nil || correction.InStock != nil {
+				t.Errorf("product fields should be nil for not_product: %+v", correction)
+			}
+			return nil
+		},
+	}
+
+	err := NewProductService(store, nil).CorrectPageLabel(context.Background(), models.PageLabelCorrection{
+		Url:          "https://example.com/item",
+		Content:      "page text",
+		Type:         "not_product",
+		ProductTitle: &title,
+		ProductImage: &image,
+		ProductPrice: &price,
+		InStock:      &inStock,
+	})
+	if err != nil {
+		t.Fatalf("CorrectPageLabel() error = %v", err)
+	}
 }
 
 func TestGetFromUrlAddsHTTPSchemeWhenMissing(t *testing.T) {

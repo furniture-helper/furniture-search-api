@@ -46,6 +46,7 @@ func getRouter() *mux.Router {
 	r.HandleFunc("/products/price-history", productHandler.GetPriceHistory).Methods(http.MethodGet)
 	r.HandleFunc("/products/similar", productHandler.GetSimilarProducts).Methods(http.MethodGet)
 	r.HandleFunc("/products/mark-matching", productHandler.MarkMatchingProduct).Methods(http.MethodPost)
+	r.HandleFunc("/correct", productHandler.CorrectPageLabel).Methods(http.MethodPost)
 	r.HandleFunc("/products/random", productHandler.GetRandomProduct).Methods(http.MethodGet)
 	r.HandleFunc("/products/metadata", productHandler.GetProductMetadata).Methods(http.MethodGet)
 	r.HandleFunc("/products/source-crawled-page", productHandler.GetSourceCrawledPageUrl).Methods(http.MethodGet)

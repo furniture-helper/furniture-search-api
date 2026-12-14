@@ -324,6 +324,56 @@ func (r *ProductRepository) MarkMatchingProduct(ctx context.Context, url1 string
 	return nil
 }
 
+func (r *ProductRepository) CorrectPageLabel(ctx context.Context, correction models.PageLabelCorrection) error {
+	const query = `
+		INSERT INTO public.page_labels_corrections
+			(url, content, type, product_title, product_image, product_price, in_stock)
+		VALUES
+			($1, $2, $3, $4, $5, $6, $7)
+		ON CONFLICT (url) DO UPDATE SET
+			content = EXCLUDED.content,
+			type = EXCLUDED.type,
+			product_title = EXCLUDED.product_title,
+			product_image = EXCLUDED.product_image,
+			product_price = EXCLUDED.product_price,
+			in_stock = EXCLUDED.in_stock,
+			updated_at = CURRENT_TIMESTAMP
+	`
+
+	_, err := r.pool.Exec(
+		ctx,
+		query,
+		correction.Url,
+		correction.Content,
+		correction.Type,
+		correction.ProductTitle,
+		correction.ProductImage,
+		correction.ProductPrice,
+		correction.InStock,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to save page label correction: %w", err)
+	}
+	return nil
+}
+
+func (r *ProductRepository) GetMinimizedS3Key(ctx context.Context, url string) (string, error) {
+	const query = `
+		SELECT s3_key
+		FROM public.minimized_pages
+		WHERE url = $1
+	`
+
+	var s3Key string
+	if err := r.pool.QueryRow(ctx, query, url).Scan(&s3Key); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", nil
+		}
+		return "", fmt.Errorf("failed to get minimized page S3 key: %w", err)
+	}
+	return s3Key, nil
+}
+
 func (r *ProductRepository) GetRandomProduct(ctx context.Context, domain *string) (models.Product, error) {
 	var rows pgx.Rows
 	var err error

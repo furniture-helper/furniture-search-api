@@ -19,7 +19,11 @@ type routeKey struct {
 }
 
 var routeRolePolicies = map[routeKey][]string{
-	{method: http.MethodPost, path: "/products/mark-matching"}: {"developer"},
+	{method: http.MethodPost, path: "/products/mark-matching"}:         {"developer"},
+	{method: http.MethodPost, path: "/products/metadata	"}:             {"developer"},
+	{method: http.MethodPost, path: "/products/source-crawled-page"}:   {"developer"},
+	{method: http.MethodPost, path: "/products/source-minimized-page"}: {"developer"},
+	{method: http.MethodPost, path: "/correct"}:                        {"developer"},
 }
 
 // RoleAuthorizationMiddleware enforces role policies for configured routes.

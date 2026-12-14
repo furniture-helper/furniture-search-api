@@ -33,6 +33,25 @@ type MarkMatchingProductRequest struct {
 	IsMatching bool   `json:"is_matching"`
 }
 
+type PageLabelCorrectionRequest struct {
+	Url          string   `json:"url"`
+	Type         string   `json:"type"`
+	ProductTitle *string  `json:"product_title"`
+	ProductImage *string  `json:"product_image"`
+	ProductPrice *float64 `json:"product_price"`
+	InStock      *bool    `json:"in_stock"`
+}
+
+type PageLabelCorrection struct {
+	Url          string
+	Content      string
+	Type         string
+	ProductTitle *string
+	ProductImage *string
+	ProductPrice *float64
+	InStock      *bool
+}
+
 type ProductMetadata struct {
 	Url              string     `json:"url"`
 	S3Key            *string    `json:"s3_key"`
