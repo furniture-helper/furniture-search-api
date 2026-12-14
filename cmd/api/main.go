@@ -34,7 +34,12 @@ func getRouter() *mux.Router {
 
 	productService := services.NewProductService(productStore, pageService)
 	productHandler := handlers.NewProductHandler(productService)
+	priceDropRepository := repositories.NewPriceDropRepository(dbConnectionPool)
+	priceDropService := services.NewPriceDropService(priceDropRepository)
+	priceDropHandler := handlers.NewPriceDropHandler(priceDropService)
 	r.HandleFunc("/metadata", productHandler.GetDatabaseMetadata).Methods(http.MethodGet)
+	r.HandleFunc("/price-drops/absolute", priceDropHandler.GetAbsolutePriceDrops).Methods(http.MethodGet)
+	r.HandleFunc("/price-drops/relative", priceDropHandler.GetRelativePriceDrops).Methods(http.MethodGet)
 	r.HandleFunc("/products", productHandler.GetProduct).Methods(http.MethodGet)
 	r.HandleFunc("/products/all", productHandler.GetProductUrls).Methods(http.MethodGet)
 	r.HandleFunc("/products/search", productHandler.SearchByTitle).Methods(http.MethodGet)
